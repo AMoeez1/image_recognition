@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDF Text Extractor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+            colors: {
+              brand: {
+                50: "#eef4ff",
+                100: "#dfe9ff",
+                500: "#2f5bea",
+                600: "#2449cc",
+                700: "#1d3aa3",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      #drop.over {
+        border-color: #2f5bea;
+        background: #eef4ff;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+    <header class="bg-white border-b border-slate-200">
+      <div
+        class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center gap-3"
+      >
+        <div
+          class="h-9 w-9 rounded-lg bg-brand-600 text-white grid place-items-center shadow-sm"
+        >
+          <svg
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+            />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-semibold leading-tight">
+            PDF Text Extractor
+          </h1>
+          <p class="text-sm text-slate-500 leading-tight">
+            Upload a PDF Or Image and get the English text from every page
+          </p>
+        </div>
+        <a
+          href="/"
+          class="sm:ml-auto text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline"
+          >Switch to image extractor →</a
+        >
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div
+        id="error"
+        role="alert"
+        style="display: none"
+        class="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+      ></div>
+
+      <!-- 1. Upload -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-100">
+          <h2 class="font-semibold">Upload PDF</h2>
+        </div>
+        <div class="p-5 sm:p-6 space-y-5">
+          <div
+            id="drop"
+            tabindex="0"
+            class="flex flex-col items-center justify-center text-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-brand-500 hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 transition px-4 py-8 cursor-pointer"
+          >
+            <div id="drop-text" class="flex flex-col items-center gap-2">
+              <svg
+                class="h-8 w-8 text-brand-600"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
+                />
+              </svg>
+              <p class="text-sm text-slate-700">
+                <span class="font-medium">Click to choose a PDF</span> or drag
+                and drop it here
+              </p>
+              <p class="text-xs text-slate-500">
+                PDF only, up to 10 MB and 20 pages
+              </p>
+            </div>
+          </div>
+          <input id="file" type="file" accept=".pdf,application/pdf" hidden />
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+            <button
+              id="extract"
+              disabled
+              class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-5 py-2.5 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
+            >
+              Extract text
+            </button>
+            <span
+              id="filename"
+              class="text-sm text-slate-500 truncate min-w-0"
+            ></span>
+            <span id="status" class="text-sm text-slate-500 sm:ml-auto"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Result -->
+      <section
+        id="result-card"
+        style="display: none"
+        class="bg-white rounded-xl border border-slate-200 shadow-sm"
+      >
+        <div
+          class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3"
+        >
+          <h2 class="font-semibold">Extracted text</h2>
+          <div class="flex flex-wrap gap-2">
+            <button
+              id="copy"
+              class="rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 px-4 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              Copy to clipboard
+            </button>
+            <button
+              id="save"
+              class="inline-flex items-center gap-1.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-1.5 transition focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+            >
+              <svg
+                class="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+                />
+              </svg>
+              Save as text file
+            </button>
+          </div>
+        </div>
+        <div class="p-5 sm:p-6">
+          <textarea
+            id="output"
+            readonly
+            class="w-full min-h-[280px] resize-y rounded-lg bg-slate-50 border border-slate-200 p-4 text-[15px] leading-7 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
+          ></textarea>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const drop = document.getElementById("drop");
+      const fileInput = document.getElementById("file");
+      const dropText = document.getElementById("drop-text");
+      const extractBtn = document.getElementById("extract");
+      const filenameEl = document.getElementById("filename");
+      const statusEl = document.getElementById("status");
+      const errorEl = document.getElementById("error");
+      const resultCard = document.getElementById("result-card");
+      const output = document.getElementById("output");
+      const copyBtn = document.getElementById("copy");
+      const saveBtn = document.getElementById("save");
+
+      let selectedFile = null;
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.style.display = message ? "flex" : "none";
+      }
+
+      function setFile(file) {
+        showError("");
+        resultCard.style.display = "none";
+        statusEl.textContent = "";
+        if (!file) return;
+        if (
+          file.type !== "application/pdf" &&
+          !file.name.toLowerCase().endsWith(".pdf")
+        ) {
+          showError("Unsupported format. Please choose a PDF file.");
+          return;
+        }
+        selectedFile = file;
+        const mb = (file.size / (1024 * 1024)).toFixed(2);
+        filenameEl.textContent = file.name + " (" + mb + " MB)";
+        dropText.innerHTML =
+          '<svg class="h-8 w-8 text-emerald-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>' +
+          '<p class="text-sm font-medium text-slate-800">PDF selected</p>' +
+          '<p class="text-xs text-slate-500">Click to choose a different file</p>';
+        extractBtn.disabled = false;
+      }
+
+      drop.addEventListener("click", () => fileInput.click());
+      drop.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+
+      ["dragenter", "dragover"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => {
+          e.preventDefault();
+          drop.classList.add("over");
+        }),
+      );
+      ["dragleave", "drop"].forEach((ev) =>
+        drop.addEventListener(ev, (e) => {
+          e.preventDefault();
+          drop.classList.remove("over");
+        }),
+      );
+      drop.addEventListener("drop", (e) => setFile(e.dataTransfer.files[0]));
+
+      extractBtn.addEventListener("click", async () => {
+        if (!selectedFile) return;
+        showError("");
+        extractBtn.disabled = true;
+        statusEl.textContent =
+          "Extracting… this can take a while for long PDFs";
+
+        const form = new FormData();
+        form.append("pdf", selectedFile);
+
+        try {
+          const response = await fetch("/extract-pdf", {
+            method: "POST",
+            body: form,
+          });
+          const data = await response.json();
+          if (!response.ok)
+            throw new Error(data.error || "Something went wrong.");
+
+          output.value = data.text;
+          resultCard.style.display = "block";
+          statusEl.textContent = data.page_count + " page(s) processed";
+        } catch (err) {
+          showError(err.message);
+          statusEl.textContent = "";
+        } finally {
+          extractBtn.disabled = false;
+        }
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(output.value);
+        } catch {
+          output.select();
+          document.execCommand("copy");
+        }
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => (copyBtn.textContent = "Copy to clipboard"), 1500);
+      });
+
+      saveBtn.addEventListener("click", () => {
+        const base = selectedFile
+          ? selectedFile.name.replace(/\.[^.]+$/, "")
+          : "extracted-text";
+        const blob = new Blob([output.value], {
+          type: "text/plain;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = base + ".txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    </script>
+  </body>
+</html>

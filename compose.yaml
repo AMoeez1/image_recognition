@@ -1,0 +1,20 @@
+
+services:
+  receipt-ocr:
+    build: .
+    container_name: receipt-ocr
+
+    ports:
+      - "5000:5000"
+
+    volumes:
+      - ./output:/app/output
+      - ./images:/app/images
+      - paddle-models:/root/.paddlex
+      - paddle-legacy-models:/root/.paddleocr
+
+    restart: unless-stopped
+
+volumes:
+  paddle-models:
+  paddle-legacy-models:
